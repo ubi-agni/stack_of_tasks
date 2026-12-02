@@ -211,11 +211,6 @@ class Logic_Project(BaseSoTHasTraits):
         self.marker_objects.append(new_marker)
 
     def remove_marker(self, marker):
-        #Check all MarkerFrames as to not remove markers which they depend on.
-        for ref in self.ref_objects:
-            if isinstance(ref, MarkerFrame):
-                if (ref.marker == marker):
-                    return
         self.marker_objects.remove(marker)
         #When removing the last marker, marker_selected() is not called
         #and its properties remain displayed. So do so manually

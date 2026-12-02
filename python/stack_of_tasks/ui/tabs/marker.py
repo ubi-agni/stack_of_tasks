@@ -29,9 +29,6 @@ class MarkerTabWidget(Base):
         self.edit_marker.setTitle("properties:")
         self.horizontalLayout.addWidget(self.edit_marker)
 
-        self.marker_view.setSelectionBehavior(QListView.SelectRows)
-        self.marker_view.setSelectionMode(QListView.ExtendedSelection)
-
         model = ModelMapping.get_mapping(IAMarker)
         self.marker_view.setModel(model)
         self.marker_view.selectionModel().selectionChanged.connect(self.marker_selected)

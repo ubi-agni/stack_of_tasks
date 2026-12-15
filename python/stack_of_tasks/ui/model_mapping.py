@@ -27,7 +27,9 @@ from weakref import WeakValueDictionary
 
 
 class ModelMapping:
-    _instance = None
+    """Singleton Register to map class types/keys to its associated ObjectModel"""
+
+    _instance = None  # singleton instance
 
     @classmethod
     def _get_instance(cls):

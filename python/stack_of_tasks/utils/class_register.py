@@ -19,6 +19,8 @@ ClassType = TypeVar("ClassType")
 
 
 class ClassRegister(Generic[ClassType]):
+    """Collect (in _register) all subclasses of a given base class (marked via base decorator)"""
+
     def __init__(self, name: str, *, include_abstract=False, include_base=False) -> None:
         self.name: str = name
         self._base_cls: ClassType = None

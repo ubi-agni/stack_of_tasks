@@ -21,7 +21,16 @@ class Mapping:
     mappings: List[MappingEntry] = []
 
     @classmethod
-    def find_entry(cls, trait: ta.CTrait):
+    def find_entry(
+        cls,
+        trait: ta.CTrait,
+        owner: ta.HasTraits | type[ta.HasTraits] | None = None,
+        name: str | None = None,
+    ):
+        trait = cls.resolve_trait(trait, owner, name)
+        if trait is None:
+            return
+
         if getattr(trait, "enum_selection") is not None:  # temp. workaround
             return Enum
 
@@ -30,9 +39,79 @@ class Mapping:
                 return m
 
     @classmethod
-    def find_widget(cls, trait: ta.CTrait):
-        if (e := cls.find_entry(trait)) is not None:
+    def find_widget(
+        cls,
+        trait: ta.CTrait,
+        owner: ta.HasTraits | type[ta.HasTraits] | None = None,
+        name: str | None = None,
+    ):
+        if (e := cls.find_entry(trait, owner, name)) is not None:
             return e.widget, e.setup_function
+
+    @classmethod
+    def resolve_trait(
+        cls,
+        trait: ta.CTrait,
+        owner: ta.HasTraits | type[ta.HasTraits] | None = None,
+        name: str | None = None,
+    ) -> ta.CTrait | None:
+        seen = set()
+
+        while isinstance(trait.trait_type, tt.Delegate):
+            if owner is None or name is None:
+                return trait
+
+            key = (id(owner), name)
+            if key in seen:
+                return None
+            seen.add(key)
+
+            delegate = trait.trait_type
+            if isinstance(owner, type):
+                delegate_trait = owner.class_traits().get(delegate.delegate)
+                delegate_object = None
+                delegate_class = getattr(
+                    getattr(delegate_trait, "trait_type", None), "klass", None
+                )
+            else:
+                delegate_object = getattr(owner, delegate.delegate, None)
+                delegate_trait = owner.trait(delegate.delegate)
+                delegate_class = (
+                    type(delegate_object)
+                    if delegate_object is not None
+                    else getattr(
+                        getattr(delegate_trait, "trait_type", None), "klass", None
+                    )
+                )
+
+            if delegate.prefix_type == 0:
+                target_name = name
+            elif delegate.prefix_type == 1:
+                target_name = delegate.prefix
+            elif delegate.prefix_type == 2:
+                target_name = delegate.prefix + name
+            else:
+                target = (
+                    delegate_object
+                    if delegate_object is not None
+                    else delegate_class
+                )
+                target_name = getattr(target, "__prefix__", "") + name
+
+            if delegate_object is not None:
+                owner = delegate_object
+                trait = delegate_object.trait(target_name)
+            elif delegate_class is not None and hasattr(delegate_class, "class_traits"):
+                owner = delegate_class
+                trait = delegate_class.class_traits().get(target_name)
+            else:
+                return None
+
+            if trait is None:
+                return None
+            name = target_name
+
+        return trait
 
 
 MappingType = TypeVar("MappingType")

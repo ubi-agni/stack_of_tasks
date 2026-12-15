@@ -213,6 +213,7 @@ class Logic_Project(BaseSoTHasTraits):
     def new_marker(self, cls, args):
         new_marker = DependencyInjection.create_instance(cls, args)
         self.marker_objects.append(new_marker)
+        self.new_ref(MarkerFrame, dict(marker=new_marker))
 
     def remove_marker(self, marker):
         self.marker_objects.remove(marker)

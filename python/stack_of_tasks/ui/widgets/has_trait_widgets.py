@@ -55,12 +55,13 @@ class NewInstanceWidget(QWidget):
         cls_trs = self.cls.class_traits()
         for name in get_init_arg_trait_names(self.cls):
             trait: ta.CTrait = cls_trs[name]
-            me = ui_mapping.Mapping.find_entry(trait)
+            me = ui_mapping.Mapping.find_entry(trait, self.cls, name)
 
             if me is not None:
                 widget = me.widget()
 
-                me.setup_function(trait, widget)
+                mapping_trait = ui_mapping.Mapping.resolve_trait(trait, self.cls, name)
+                me.setup_function(mapping_trait, widget)
                 value = old_args.get(name, get_default(self.cls, trait, name))
                 set_user_property(widget, value)
                 self.fl.addRow(name, widget)
@@ -89,12 +90,13 @@ class HasTraitsFormLayout(QFormLayout):
         for name in inst.visible_traits():
             trait = inst.trait(name)
 
-            me = ui_mapping.Mapping.find_entry(trait)
+            me = ui_mapping.Mapping.find_entry(trait, inst, name)
 
             if me is not None:
                 widget = me.widget()
 
-                me.setup_function(trait, widget)
+                mapping_trait = ui_mapping.Mapping.resolve_trait(trait, inst, name)
+                me.setup_function(mapping_trait, widget)
                 set_user_property(widget, getattr(inst, name))
                 self._bindings.extend(trait_widget_binding(inst, name, widget, set_widget_post=True))
 

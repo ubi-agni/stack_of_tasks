@@ -14,7 +14,6 @@ frames:
           rpy: [0.0, 0.0, 3.141592653589793],
           xyz: [0.4, 0.0, 0.5],
         }
-    name: Marker
   - !SOT_object:RobotRefFrame &id003
     link_name: panda_hand_tcp
     name: panda_hand_tcp

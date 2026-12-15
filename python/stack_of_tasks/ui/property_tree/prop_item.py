@@ -33,7 +33,7 @@ class TraitTreeBase(QStandardItem):
                 self._add_child(obj, name)
 
     def _add_child(self, obj, name):
-        if (me := Mapping.find_entry(obj.trait(name))) is not None:
+        if (me := Mapping.find_entry(obj.trait(name), obj, name)) is not None:
             attr_name = AttrNameItem(obj, name)
             attr_value = AttrValueItem(obj, name)
             self.appendRow([attr_name, attr_value])
@@ -79,7 +79,10 @@ class AttrValueItem(RawDataBase):
         self._obj = obj
         self._attr_name = attr_name
         self._trait: ta.CTrait = obj.trait(attr_name)
-        self._trait_map_entry: MappingEntry = Mapping.find_entry(self._trait)
+        self._mapping_trait = Mapping.resolve_trait(self._trait, obj, attr_name)
+        self._trait_map_entry: MappingEntry = Mapping.find_entry(
+            self._trait, obj, attr_name
+        )
 
         self.setSelectable(False)
         self.setEditable(is_editable_trait(attr_name, self._trait))
@@ -102,7 +105,7 @@ class AttrValueItem(RawDataBase):
         if role == MappingEntryRole:
             return self._trait_map_entry
         elif role == TraitRole:
-            return self._trait
+            return self._mapping_trait
 
         return super().data(role)
 

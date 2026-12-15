@@ -14,7 +14,7 @@ from stack_of_tasks.config import Configuration
 from stack_of_tasks.controller import Controller
 from stack_of_tasks.marker import IAMarker, MarkerRegister, MarkerServer
 from stack_of_tasks.plot import PlotCSV, PlotPublisher
-from stack_of_tasks.ref_frame import RefFrame, RefFrameRegister, MarkerFrame
+from stack_of_tasks.ref_frame import MarkerFrame, RefFrame, RefFrameRegister
 from stack_of_tasks.ref_frame.frames import RobotRefFrame
 from stack_of_tasks.robot_model.actuators import Actuator, ActuatorRegister, DummyActuator
 from stack_of_tasks.solver import AbstractSolver, SolverRegister
@@ -116,7 +116,11 @@ class Logic_Project(BaseSoTHasTraits):
 
         # set all robot model links globally
         self.link_model = ObjectModel(data=self.controller.robot_model.link_names)  # all robot links
-        RobotRefFrame.class_traits()["link_name"].enum_selection = self.link_model  # temp. workaround
+        RobotRefFrame.__base_traits__["link_name"].enum_selection = self.link_model  # temp. workaround
+        IAMarker.__base_traits__["frame_id"].enum_selection = self.link_model  # same temp. workaround
+        IAMarker.__class_traits__[
+            "frame_id"
+        ].enum_selection = self.link_model  # This is also needed, but I do not know why
 
         ModelMapping.add_mapping(ClassKey(Solver), self.solver_cls_model)
         ModelMapping.add_mapping(ClassKey(Actuator), self.actuator_cls_model)
@@ -212,8 +216,8 @@ class Logic_Project(BaseSoTHasTraits):
 
     def remove_marker(self, marker):
         self.marker_objects.remove(marker)
-        #When removing the last marker, marker_selected() is not called
-        #and its properties remain displayed. So do so manually
+        # When removing the last marker, marker_selected() is not called
+        # and its properties remain displayed. So do so manually
         self.ui.marker_tab.marker_selected()
 
     @ta.observe("marker_objects:items")

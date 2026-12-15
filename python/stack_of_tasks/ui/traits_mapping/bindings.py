@@ -49,6 +49,9 @@ class Binder(ABC):
     def __init__(self) -> None:
         self.finalizer = weakref.finalize(self, self._teardown)
 
+    def dispose(self) -> None:
+        self.finalizer()
+
     @abstractmethod
     def _teardown(self):
         pass
@@ -71,6 +74,7 @@ class WidgetTraitBinding(Binder):
 
         self._widget = weakref.ref(widget)
         widget.destroyed.connect(self.finalizer)
+        self._signal = None
 
         self._is_array = isinstance(self._hasTrait().trait(traitName).trait_type, ta.Array)
 
@@ -91,6 +95,7 @@ class WidgetTraitBinding(Binder):
                 widget, str(self.widget_prop.notifySignal().name(), "utf-8")
             )
             # logging.debug(f"notify signal {signal} ")
+            self._signal = signal
             signal.connect(self)
 
             if set_post_init:
@@ -98,7 +103,9 @@ class WidgetTraitBinding(Binder):
                 self(val)
 
     def _teardown(self):
-        pass
+        if self._signal is not None:
+            self._signal.disconnect(self)
+            self._signal = None
 
     def __call__(self, value) -> Any:
         self._hasTrait().trait_set(**{self._trait_name: value})
@@ -117,6 +124,7 @@ class TraitWidgetBinding(Binder):
 
         self._hasTrait = weakref.ref(hasTrait)
         self._trait_name = traitName
+        self._active = True
 
         self._widget = weakref.ref(widget)
         widget.destroyed.connect(self.finalizer)
@@ -138,11 +146,13 @@ class TraitWidgetBinding(Binder):
                 widget.setProperty(self.prop_name, val)
 
     def _teardown(self):
-        if self.finalizer.alive:
-            if (t := self._hasTrait()) is not None:
-                t.observe(self, self._trait_name, remove=True, dispatch="ui")
+        self._active = False
+        if (t := self._hasTrait()) is not None:
+            t.observe(self, self._trait_name, remove=True, dispatch="ui")
 
     def __call__(self, val) -> Any:
+        if not self._active:
+            return
         w = self._widget()
         if w is not None:
             w.setProperty(self.prop_name, val.new)
@@ -208,12 +218,13 @@ def trait_widget_binding(
     propname: str = None,
     set_trait_post=False,
     set_widget_post=False,
-):
+) -> tuple[WidgetTraitBinding, TraitWidgetBinding]:
     if set_trait_post and set_widget_post:
         print("!Warning: undefined behavior when setting trait and widget after binding.")
 
-    WidgetTraitBinding(hasTrait, traitName, widget, propname, set_trait_post)
-    TraitWidgetBinding(hasTrait, traitName, widget, propname, set_widget_post)
+    widget_binding = WidgetTraitBinding(hasTrait, traitName, widget, propname, set_trait_post)
+    trait_binding = TraitWidgetBinding(hasTrait, traitName, widget, propname, set_widget_post)
+    return widget_binding, trait_binding
 
 
 class SOT_Model_Binder(Binder):

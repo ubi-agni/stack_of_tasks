@@ -82,6 +82,7 @@ class HasTraitsFormLayout(QFormLayout):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        self._bindings = []
 
     def fill(self, inst: ta.HasTraits):
 
@@ -95,12 +96,16 @@ class HasTraitsFormLayout(QFormLayout):
 
                 me.setup_function(trait, widget)
                 set_user_property(widget, getattr(inst, name))
-                trait_widget_binding(inst, name, widget, set_widget_post=True)
+                self._bindings.extend(trait_widget_binding(inst, name, widget, set_widget_post=True))
 
                 widget.setToolTip(trait.desc)
                 self.addRow(trait.label or name, widget)
 
     def clear(self):
+        for binding in self._bindings:
+            binding.dispose()
+        self._bindings.clear()
+
         while self.rowCount() > 0:
             self.removeRow(0)
 
